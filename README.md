@@ -41,7 +41,8 @@ Unlike standard cloud-based TTS (The Things Stack) architectures, this project l
 │   └── mosquitto.conf     # MQTT broker configuration
 ├── .gitignore             # Git ignore rules (protects postgres-data)
 ├── docker-compose.yml     # Complete stack architecture
-├── start.sh               # One-click startup and install script
+├── start.sh               # One-click startup and install script (Linux/macOS)
+├── start.bat              # One-click startup and install script (Windows)
 └── README.md              # This documentation
 ```
 
@@ -64,15 +65,25 @@ Before you begin, make sure you have:
 
 2. **Review `bridge/config.json`** and confirm the ThingsBoard gateway token matches the device/token you intend to use in your ThingsBoard instance (see "Configuring ThingsBoard" below if you're starting fresh).
 
-3. **Make the startup script executable** (first time only):
+3. **Make the startup script executable** (first time only, Linux/macOS):
    ```bash
    chmod +x start.sh
    ```
+   🪟 **Windows:** skip this step. `chmod` doesn't exist in PowerShell, and Windows doesn't need it.
 
 4. **Run the startup script:**
+
+   **Linux / macOS:**
    ```bash
    ./start.sh
    ```
+
+   **Windows (PowerShell):**
+   ```powershell
+   .\start.bat
+   ```
+   Or, if you have Git Bash or WSL installed, you can run the shell script directly with `bash start.sh`.
+
    This does three things:
    - Runs the one-time ThingsBoard installer (`--profile install`), which sets up the database schema and optional demo data.
    - Brings up the full stack (`postgres`, `thingsboard-ce`, `mosquitto`, `bridgenow`) in the background.
@@ -169,8 +180,8 @@ Rule chains and dashboards you build in the ThingsBoard UI live only in the Post
 
 - `thingsboard-provision/rule_chains/*.json` — exported rule chains
 - `thingsboard-provision/dashboards/*.json` — exported dashboards
-- `start.sh` automatically runs the import step after the stack comes up, so any files committed here are loaded into a fresh ThingsBoard instance with zero manual steps.
-- The import is safe to re-run: it matches by name/title and updates existing resources instead of creating duplicates, so pulling repo updates and re-running `start.sh` keeps things in sync.
+- `start.sh` (or `start.bat` on Windows) automatically runs the import step after the stack comes up, so any files committed here are loaded into a fresh ThingsBoard instance with zero manual steps.
+- The import is safe to re-run: it matches by name/title and updates existing resources instead of creating duplicates, so pulling repo updates and re-running `start.sh` / `start.bat` keeps things in sync.
 
 ### Adding or updating a rule chain / dashboard
 
@@ -182,7 +193,7 @@ Rule chains and dashboards you build in the ThingsBoard UI live only in the Post
    ```bash
    docker compose --profile provision run --rm tb-provision
    ```
-   or just re-run `./start.sh`, which includes this step automatically.
+   or just re-run `./start.sh` (Windows: `.\start.bat`), which includes this step automatically.
 
 ### Important: linking non-root rule chains
 
@@ -212,9 +223,18 @@ This means the bridge is up and technically listening, but nothing is arriving o
 Check **Administration → Settings → Outgoing Mail** (only visible when logged in as the System Administrator, not a tenant admin) has valid SMTP credentials, and use its "Send test mail" button to confirm independently of the rule chain. Then check the rule chain node's debug events for the specific failure.
 
 **Need to fully reset the stack:**
+
+Linux / macOS:
 ```bash
 docker compose down
 docker volume rm bridgenow_postgres-data
 ./start.sh
 ```
-⚠️ This deletes all ThingsBoard data (devices, dashboards, users) and reruns the installer from scratch. Your rule chains and dashboards will be re-imported automatically from `thingsboard-provision/` on the next `start.sh` run.
+
+Windows (PowerShell):
+```powershell
+docker compose down
+docker volume rm bridgenow_postgres-data
+.\start.bat
+```
+⚠️ This deletes all ThingsBoard data (devices, dashboards, users) and reruns the installer from scratch. Your rule chains and dashboards will be re-imported automatically from `thingsboard-provision/` on the next `start.sh` / `start.bat` run.
