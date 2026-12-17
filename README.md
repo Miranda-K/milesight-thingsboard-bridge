@@ -111,6 +111,8 @@ Once the stack is running, open ThingsBoard in your browser:
 http://<docker-host-ip>:8080
 ```
 
+> **Default dashboards are created for you.** The setup script imports the saved dashboards from `thingsboard-provision/dashboards/` (currently **IAQ (Indoor Air Quality) Monitoring**), so they're already there when you first log in as the tenant admin — you don't need to rebuild or upload them. Note these come from the JSON files in the repo, not from a database backup: the Postgres data itself (devices, telemetry history, any unexported UI changes) stays on the machine it was created on.
+
 Log in with the default ThingsBoard CE admin credentials (or the ones set up during your install), then create/verify the **Gateway device** whose access token matches `gateway_token` in `bridge/config.json`. Child devices (your Milesight sensors) will be created automatically under this gateway the first time they send telemetry.
 
 ## Configuring the Milesight Gateway (UG65) for MQTT Uplink
