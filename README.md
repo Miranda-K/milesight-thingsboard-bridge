@@ -69,7 +69,7 @@ Before you begin, make sure you have:
    ```bash
    chmod +x start.sh
    ```
-   🪟 **Windows:** skip this step. `chmod` doesn't exist in PowerShell, and Windows doesn't need it.
+  **Windows:** skip this step.
 
 4. **Run the startup script:**
 
