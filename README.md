@@ -4,6 +4,8 @@ A Dockerized local IoT stack using Python and MQTT to forward Milesight LoRaWAN 
 
 This project was developed for **CMI Tech** to act as a highly customizable upgrade and replacement for the BeaverIoT platform using ThingsBoard. It enables real-time monitoring, advanced time-series dashboarding, and bidirectional threshold controls for smart building environments.
 
+![Diagram of IoT architecture & connections](bridgenow-connections-diagram.png)
+
 ## Project Overview & Hardware
 
 Unlike standard cloud-based TTS (The Things Stack) architectures, this project leverages the embedded Network/Application server on a local Milesight gateway to keep all data securely on the local network.
