@@ -125,7 +125,8 @@
         "configurationVersion": 1,
         "configuration": {
           "forwardMsgToDefaultRuleChain": false,
-          "ruleChainId": "174da0d0-7c74-11f1-a625-ff60edbd324d"
+          "ruleChainId": "174da0d0-7c74-11f1-a625-ff60edbd324d",
+          "ruleChainName": "High Temp Email Alert: >24C"
         },
         "additionalInfo": {
           "description": "",
@@ -142,7 +143,8 @@
         "configurationVersion": 1,
         "configuration": {
           "forwardMsgToDefaultRuleChain": false,
-          "ruleChainId": "685ae370-7c79-11f1-a625-ff60edbd324d"
+          "ruleChainId": "685ae370-7c79-11f1-a625-ff60edbd324d",
+          "ruleChainName": "CO2 & Ventillation"
         },
         "additionalInfo": {
           "description": "",

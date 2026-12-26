@@ -126,7 +126,23 @@ http://<docker-host-ip>:8080
 
 > **Default dashboards are created for you.** The setup script imports the saved dashboards from `thingsboard-provision/dashboards/` (currently **IAQ (Indoor Air Quality) Monitoring**), so they're already there when you first log in as the tenant admin — you don't need to rebuild or upload them. Note these come from the JSON files in the repo, not from a database backup: the Postgres data itself (devices, telemetry history, any unexported UI changes) stays on the machine it was created on.
 
-Log in with the default ThingsBoard CE admin credentials (or the ones set up during your install), then create/verify the **Gateway device** whose access token matches `gateway_token` in `bridge/config.json`. Child devices (your Milesight sensors) will be created automatically under this gateway the first time they send telemetry.
+### Default logins
+
+A fresh install comes with ThingsBoard CE's standard demo accounts:
+
+| Role | Email | Password | Use it for |
+|---|---|---|---|
+| System Administrator | `sysadmin@thingsboard.org` | `sysadmin` | Platform-wide settings, e.g. **Outgoing Mail** (SMTP) |
+| Tenant Administrator | `tenant@thingsboard.org` | `tenant` | Day-to-day use: devices, dashboards, rule chains |
+| Customer | `customer@thingsboard.org` | `customer` | Demo customer user (created because `LOAD_DEMO` is `"true"`) |
+
+⚠️ **These are public defaults, for local testing only.** Change the passwords (profile icon → **Profile** → **Change password**) if anyone else can reach this machine on the network.
+
+⚠️ **If you change the tenant admin's email or password**, also update `TB_ADMIN_EMAIL` / `TB_ADMIN_PASSWORD` for the `tb-provision` service in `docker-compose.yml`. Otherwise the rule chain and dashboard import can't log in.
+
+### Gateway device
+
+Log in as the **tenant admin**, then create/verify the **Gateway device** whose access token matches `gateway_token` in `bridge/config.json`. Child devices (your Milesight sensors) will be created automatically under this gateway the first time they send telemetry.
 
 ## Configuring the Milesight Gateway (UG65) for MQTT Uplink
 

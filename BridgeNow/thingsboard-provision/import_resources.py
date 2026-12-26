@@ -61,35 +61,74 @@ def auth_headers(token):
     return {"X-Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
 
-def find_existing_rule_chain_id(token, name):
+def list_rule_chains(token):
     resp = requests.get(
         f"{TB_HOST}/api/ruleChains",
-        params={"pageSize": 100, "page": 0, "type": "CORE"},
+        params={"pageSize": 1000, "page": 0, "type": "CORE"},
         headers=auth_headers(token),
         timeout=10,
     )
     resp.raise_for_status()
-    for rc in resp.json().get("data", []):
-        if rc.get("name") == name:
-            return rc["id"]["id"]
-    return None
+    return resp.json().get("data", [])
+
+
+def find_existing_rule_chain(token, name):
+    matches = [rc for rc in list_rule_chains(token) if rc.get("name") == name]
+    if len(matches) > 1:
+        print(
+            f"[WARN] {len(matches)} rule chains are named '{name}'. Updating "
+            f"the first one; delete the others in the ThingsBoard UI."
+        )
+    return matches[0] if matches else None
+
+
+def resolve_rule_chain_links(token, metadata, name):
+    """'Rule Chain' nodes point at other chains by ID, and those IDs are
+    different on every ThingsBoard instance. A node can name its target
+    with "ruleChainName" in its configuration; it is resolved to this
+    instance's ID here."""
+    # Same match as find_existing_rule_chain: the first chain with the name.
+    ids_by_name = {}
+    for rc in list_rule_chains(token):
+        ids_by_name.setdefault(rc["name"], rc["id"]["id"])
+    for node in metadata.get("nodes", []):
+        config = node.get("configuration") or {}
+        target = config.get("ruleChainName")
+        if not target:
+            continue
+        if target not in ids_by_name:
+            raise ValueError(
+                f"node '{node.get('name')}' in '{name}' links to rule chain "
+                f"'{target}', which doesn't exist in ThingsBoard"
+            )
+        config["ruleChainId"] = ids_by_name[target]
 
 
 def import_rule_chain(token, filepath):
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8") as f:
         exported = json.load(f)
 
     rule_chain = exported["ruleChain"]
     metadata = exported["metadata"]
     name = rule_chain["name"]
 
-    existing_id = find_existing_rule_chain_id(token, name)
-    if existing_id:
+    # Exports carry the source instance's version numbers and node IDs.
+    # ThingsBoard rejects a stale "version" with 409 Conflict, so drop it.
+    rule_chain.pop("version", None)
+    rule_chain.pop("firstRuleNodeId", None)
+    metadata.pop("version", None)
+
+    existing = find_existing_rule_chain(token, name)
+    if existing:
         print(f"[RULE CHAIN] '{name}' already exists, updating...")
-        rule_chain["id"] = {"id": existing_id, "entityType": "RULE_CHAIN"}
+        rule_chain["id"] = existing["id"]
+        # Never change which chain is root by re-importing.
+        rule_chain["root"] = existing.get("root", False)
     else:
         print(f"[RULE CHAIN] '{name}' not found, creating...")
         rule_chain.pop("id", None)
+
+    resolve_rule_chain_links(token, metadata, name)
 
     resp = requests.post(
         f"{TB_HOST}/api/ruleChain",
@@ -111,6 +150,19 @@ def import_rule_chain(token, filepath):
     resp.raise_for_status()
 
     print(f"[RULE CHAIN] '{name}' imported successfully (id={rule_chain_id}).")
+
+    # A file named root*.json is the tenant's root chain: the one all
+    # incoming telemetry goes through.
+    if os.path.basename(filepath).startswith("root") and not saved.get("root"):
+        resp = requests.post(
+            f"{TB_HOST}/api/ruleChain/{rule_chain_id}/root",
+            headers=auth_headers(token),
+            timeout=15,
+        )
+        resp.raise_for_status()
+        saved["root"] = True
+        print(f"[RULE CHAIN] '{name}' set as the root rule chain.")
+
     if not saved.get("root", False):
         print(
             f"[NOTE] '{name}' is not a root rule chain. On a brand-new "
@@ -136,7 +188,7 @@ def find_existing_dashboard_id(token, title):
 
 
 def import_dashboard(token, filepath):
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8") as f:
         dashboard = json.load(f)
 
     # Some exports wrap the dashboard in {"dashboard": {...}}; handle both.
@@ -167,7 +219,11 @@ def main():
     token = wait_for_thingsboard_and_login()
     print("[INFO] Logged in successfully.")
 
-    rule_chain_files = sorted(glob.glob(os.path.join(RULE_CHAINS_DIR, "*.json")))
+    # Import the root chain last, so the chains it links to already exist.
+    rule_chain_files = sorted(
+        glob.glob(os.path.join(RULE_CHAINS_DIR, "*.json")),
+        key=lambda p: (os.path.basename(p).startswith("root"), p),
+    )
     dashboard_files = sorted(glob.glob(os.path.join(DASHBOARDS_DIR, "*.json")))
 
     if not rule_chain_files and not dashboard_files:
